@@ -1,0 +1,43 @@
+name: Test my app (RDP over Tailscale)
+
+on:
+  workflow_dispatch:   # manual run only
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 360   # 6 hours (GitHub's maximum)
+
+    steps:
+      - name: Get the app files
+        uses: actions/checkout@v5
+
+      - name: Copy app to the Desktop
+        shell: pwsh
+        run: Copy-Item -Path "$env:GITHUB_WORKSPACE" -Destination "C:\Users\Public\Desktop\app" -Recurse
+
+      - name: Set runneradmin password and enable RDP
+        shell: pwsh
+        env:
+          RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          $pass = ConvertTo-SecureString $env:RDP_PASSWORD -AsPlainText -Force
+          Set-LocalUser -Name "runneradmin" -Password $pass
+          Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+      - name: Connect Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+
+      - name: Show connection info and keep alive
+        shell: pwsh
+        run: |
+          Write-Host "IP: $(tailscale ip -4)"
+          Write-Host "User: runneradmin"
+          Write-Host "Cancel the workflow when you are done."
+          Start-Sleep -Seconds 21000   # about 5h50m

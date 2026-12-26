@@ -21,10 +21,8 @@ jobs:
 
       - name: Set runneradmin password and enable RDP
         shell: pwsh
-        env:
-          RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
         run: |
-          $pass = ConvertTo-SecureString $env:RDP_PASSWORD -AsPlainText -Force
+          $pass = ConvertTo-SecureString 'Taha@202620' -AsPlainText -Force
           Set-LocalUser -Name "runneradmin" -Password $pass
           Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
@@ -32,7 +30,7 @@ jobs:
       - name: Connect Tailscale
         uses: tailscale/github-action@v4
         with:
-          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+          authkey: tskey-auth-kT1zmmAapi11CNTRL-a7YAW3s92VgoKUm7HHXXVgB5EhoBDAKqJ
 
       - name: Show connection info and keep alive
         shell: pwsh
